@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - SDMCET Bus Tracker</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <header class="dashboard-header">
+            <div class="header-left">
+                <div class="logo">
+                    <i class="fas fa-bus"></i>
+                    <h1>SDMCET Bus Tracker</h1>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    <span id="userRole">Loading...</span>
+                </div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </button>
+            </div>
+        </header>
+
+        <div class="dashboard-content">
+            <div class="status-bar">
+                <div class="status-item">
+                    <i class="fas fa-circle" id="connectionStatus"></i>
+                    <span id="connectionText">Connecting...</span>
+                </div>
+                <div class="status-item">
+                    <i class="fas fa-clock"></i>
+                    <span id="lastUpdate">No updates yet</span>
+                </div>
+                <div class="status-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span id="busSpeed">Speed: -- km/h</span>
+                </div>
+                <div class="status-item">
+                    <i class="fas fa-satellite-dish"></i>
+                    <span id="autoUpdateStatus">Demo Mode: OFF</span>
+                </div>
+            </div>
+
+            <div class="map-container">
+                <div id="map" class="map"></div>
+                <div class="map-controls">
+                    <button class="control-btn" onclick="centerMap()" title="Center on Bus">
+                        <i class="fas fa-crosshairs"></i>
+                    </button>
+                    <button class="control-btn" onclick="toggleTracking()" title="Toggle Auto-tracking" id="trackingBtn">
+                        <i class="fas fa-location-arrow"></i>
+                    </button>
+                    <button class="control-btn" onclick="toggleAutoUpdates()" title="Demo Mode: Toggle Simulation" id="autoUpdateBtn">
+                        <i class="fas fa-play"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="info-panel" id="infoPanel">
+                <h3>Bus Information</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <label>Current Location:</label>
+                        <span id="currentLocation">Loading...</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Latitude:</label>
+                        <span id="latitude">--</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Longitude:</label>
+                        <span id="longitude">--</span>
+                    </div>
+                    <div class="info-item">
+                        <label>Last Updated:</label>
+                        <span id="timestamp">--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading map and connecting to tracking system...</p>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    
+    <!-- Leaflet CSS and JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <script src="js/firebase-config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/map.js"></script>
+    
+    <script>
+        // Check authentication on page load
+        window.onload = function() {
+            if (!isAuthenticated()) {
+                window.location.href = 'index.html';
+                return;
+            }
+            
+            // Set user role display
+            const userRole = sessionStorage.getItem('userRole');
+            document.getElementById('userRole').textContent = 
+                userRole === 'admin' ? 'Administrator' : 'Student/Staff';
+            
+            // Initialize map after page loads
+            initMap();
+        };
+
+        function logout() {
+            logoutUser();
+            window.location.href = 'index.html';
+        }
+
+        // Auto GPS Updates Control
+        let autoUpdatesRunning = false;
+        
+        function toggleAutoUpdates() {
+            const btn = document.getElementById('autoUpdateBtn');
+            const statusText = document.getElementById('autoUpdateStatus');
+            const icon = btn.querySelector('i');
+            
+            if (!autoUpdatesRunning) {
+                // Start demo simulation
+                if (typeof startAutoGPSUpdates === 'function') {
+                    startAutoGPSUpdates();
+                    autoUpdatesRunning = true;
+                    btn.classList.add('active');
+                    btn.title = 'Stop Demo Simulation';
+                    icon.className = 'fas fa-stop';
+                    statusText.textContent = 'Demo Mode: ON';
+                    statusText.style.color = '#28a745';
+                }
+            } else {
+                // Stop demo simulation
+                if (typeof stopAutoGPSUpdates === 'function') {
+                    stopAutoGPSUpdates();
+                    autoUpdatesRunning = false;
+                    btn.classList.remove('active');
+                    btn.title = 'Start Demo Simulation';
+                    icon.className = 'fas fa-play';
+                    statusText.textContent = 'Demo Mode: OFF';
+                    statusText.style.color = '#6c757d';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
