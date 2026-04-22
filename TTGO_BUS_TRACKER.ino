@@ -1,6 +1,5 @@
 /*
- * SDMCET Bus Tracker - TTGO T-Call with NEO-6M GPS
- * Based on hardware shown in provided image
+ 
  * 
  * Features:
  * - Real-time GPS tracking to Firebase
